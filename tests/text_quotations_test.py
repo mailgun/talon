@@ -460,6 +460,37 @@ Vào 14:24 8 tháng 6, 2017, Hùng Nguyễn <hungnguyen@xxx.com> đã viết:
 > Xin chào
 """)
 
+def test_spanish_and_italian_reply_headers() -> None:
+    for header in (
+        # Gmail, also wrapped, then Thunderbird and Apple Mail
+        "El mar, 5 mar 2024 a las 10:00, Bob (<bob@example.com>) escribió:",
+        "El mar, 5 mar 2024 a las 10:00, Bob (<\nbob@example.com>) escribió:",
+        "El 5/3/24 a las 10:00, Bob escribió:",
+        "El 5 mar 2024, a las 10:00, Bob <bob@example.com> escribió:",
+        "Il giorno mar 5 mar 2024 alle ore 10:00 Bob <bob@example.com> ha scritto:",
+        "Il giorno mar 5 mar 2024 alle ore 10:00 Bob <\nbob@example.com> ha scritto:",
+        "Il 05/03/24 10:00, Bob ha scritto:",
+        "Il giorno 5 mar 2024, alle ore 10:00, Bob <bob@example.com> ha scritto:",
+    ):
+        for quote in ("> Test", "Test"):
+            quotation = header + "\n\n" + quote
+            msg_body = "Test reply\n\n" + quotation
+            assert "Test reply" == quotations.extract_from_plain(msg_body)
+            assert quotation == quotations.extract_quotation_plain(msg_body)
+
+
+def test_spanish_and_italian_prose_is_not_a_reply_header() -> None:
+    for msg_body in (
+        "El 5 de marzo Bob escribió al soporte.\n¿Hay novedades?",
+        "El cliente escribió:\nno funciona",
+        "El 5 de marzo pagué la factura.\n\nBob escribió:\nno funciona",
+        "Il 5 marzo Bob ha scritto al supporto.\nCi sono novità?",
+        "Il cliente ha scritto:\nnon funziona",
+    ):
+        assert msg_body == quotations.extract_from_plain(msg_body)
+        assert "" == quotations.extract_quotation_plain(msg_body)
+
+
 def test_quotation_marker_false_positive() -> None:
     msg_body = """Visit us now for assistance...
 >>> >>>  http://www.domain.com <<<
