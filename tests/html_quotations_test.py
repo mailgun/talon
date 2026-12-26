@@ -741,3 +741,11 @@ def test_remove_namespaces_skips_comments() -> None:
     quotations.remove_namespaces(tree)
 
     assert [el.tag for el in tree.iter("p")] == ["p"]
+
+
+def test_control_character_in_html() -> None:
+    reply = """Reply&#11;
+<div class="gmail_quote">On 11-Apr-2011, at 6:54 PM, Bob &lt;bob@example.com&gt; wrote:
+<blockquote>Test</blockquote></div>"""
+    assert "<html><head></head><body>Reply</body></html>" == \
+        RE_WHITESPACE.sub('', quotations.extract_from_html(reply))
