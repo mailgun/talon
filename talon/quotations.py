@@ -185,6 +185,16 @@ RE_UKRAINIAN_WROTE = re.compile(
     re.I | re.M,
 )
 
+# Spanish: El mar, 5 mar 2024 a las 10:00, John Smith (<john@example.com>) escribió:
+# Italian: Il giorno mar 5 mar 2024 alle ore 10:00 John Smith <john@example.com> ha scritto:
+# The header has a digit on its first line, ends with a colon and is wrapped
+# on three lines at most.
+RE_SPANISH_ITALIAN_WROTE = re.compile(
+    r'[> ]*(?:El[ ](?=.*\d)(?:.*\n(?![> ]*$)){0,2}?.*\bescribió'
+    r'|Il[ ](?=.*\d)(?:.*\n(?![> ]*$)){0,2}?.*\bha[ ]scritto)[ ]*:[ ]*$',
+    re.M,
+)
+
 SPLITTER_PATTERNS = [
     RE_ORIGINAL_MESSAGE,
     RE_ON_DATE_SMB_WROTE,
@@ -204,6 +214,7 @@ SPLITTER_PATTERNS = [
     RE_ANDROID_WROTE,
     RE_POLYMAIL,
     RE_UKRAINIAN_WROTE,
+    RE_SPANISH_ITALIAN_WROTE,
     ]
 
 RE_LINK = re.compile(r'<(http://[^>]*)>')
