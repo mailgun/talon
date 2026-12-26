@@ -34,7 +34,11 @@ log = logging.getLogger(__name__)
 RE_FWD = re.compile(r"^[-]+[ ]*Forwarded message[ ]*[-]+\s*$", re.I | re.M)
 
 RE_ON_DATE_SMB_WROTE = re.compile(
-    r'(-*[>]?[ ]?({0})[ ].*({1})(.*\n){{0,2}}.*({2}):?-*)'.format(
+    r'(-*[>]?[ ]?({0})[ ].*({1})'
+    # A wrapped header cannot continue across a blank line or a new header.
+    r'(.*\n(?![ \t\r]*\n|[- >]*(?:{0})[ ].*(?:{1}))){{0,2}}'
+    # The verb must end the header, not occur inside a sentence.
+    r'.*\b({2})(?:[^\S\r\n]*[:：]-*|-*[^\S\r\n]*(?=\r?\n|$)))'.format(
         # Beginning of the line
         r'|'.join((
             # English

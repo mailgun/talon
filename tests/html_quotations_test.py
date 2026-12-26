@@ -35,6 +35,13 @@ def test_quotation_splitter_inside_blockquote() -> None:
         RE_WHITESPACE.sub('', quotations.extract_from_html(msg_body))
 
 
+def test_reply_prose_is_not_an_html_quotation() -> None:
+    body = ("<p>Hello.</p><p>On Monday, I sent you the receipt.</p>"
+            "<p>Can you follow up?</p>")
+    assert quotations.extract_from_html(body) == body
+    assert quotations.extract_quotation_html(body) == ""
+
+
 def test_quotation_splitter_outside_blockquote() -> None:
     msg_body = """Reply
 

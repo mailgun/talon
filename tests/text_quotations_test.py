@@ -172,6 +172,40 @@ On blah-blah-blah"""
     assert msg_body == quotations.extract_from_plain(msg_body)
 
 
+def test_reply_prose_is_not_a_wrote_or_sent_header() -> None:
+    for line in (
+        "On Monday, I sent you the receipt.",
+        "On Monday, I wrote about my order.",
+        "On Monday, I gave my consent",
+        "On Monday, I placed the order.\nI sent you the receipt.",
+        "Le lundi, le client a écrit au service après-vente.",
+    ):
+        body = line + "\nCan you follow up?"
+        assert quotations.extract_from_plain(body) == body
+        assert quotations.extract_quotation_plain(body) == ""
+
+
+def test_preserve_prose_before_a_real_reply_header() -> None:
+    reply = "On Monday, I sent you the receipt."
+    quote = "On Tuesday, Sam <sam@example.com> wrote:\r\n> Any updates?"
+    for gap in ("\r\n", "\r\n\r\n"):
+        body = reply + gap + quote
+        assert quotations.extract_from_plain(body) == reply
+        assert quotations.extract_quotation_plain(body) == quote
+
+
+def test_wrapped_headers_keep_their_original_endings() -> None:
+    for header in (
+        "On Monday, Sam\n<sam@example.com>wrote:  ",
+        "On Monday, Sam <sam@example.com> sent",
+        "Le lundi, Sam <sam@example.com> a écrit :",
+    ):
+        quote = header + "\n> Any updates?"
+        body = "I sent the receipt.\n" + quote
+        assert quotations.extract_from_plain(body) == "I sent the receipt."
+        assert quotations.extract_quotation_plain(body) == quote
+
+
 def test_reply_and_quotation_splitter_share_line() -> None:
     # reply lines and 'On <date> <person> wrote:' splitter pattern
     # are on the same line
