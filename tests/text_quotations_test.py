@@ -753,6 +753,33 @@ def test_preprocess_postprocess_2_links() -> None:
     assert msg_body == quotations.extract_from_plain(msg_body)
 
 
+def test_link_brackets_preserve_at_signs() -> None:
+    for reply in (
+        "See <http://example.com/@shop/orders>.",
+        "<http://example.com/a@b><http://example.com/end@>",
+        "<http://example.com/@@shop> and <http://example.com/b>",
+        "See <http://example.com/@shop\r\n> for details.",
+        "Use @@http://example.com/@@ as a placeholder.",
+    ):
+        assert quotations.extract_from_plain(reply) == reply
+
+
+def test_link_brackets_in_quoted_message_preserve_at_signs() -> None:
+    quote = "-----Original Message-----\nSee <http://example.com/@shop\n>."
+    body = "Thanks.\n" + quote
+    assert quotations.extract_from_plain(body) == "Thanks."
+    assert quotations.extract_quotation_plain(body) == quote
+
+
+def test_wrapped_https_link_before_a_quotation() -> None:
+    reply = "See <https://example.com/@shop\n> and let me know."
+    quote = "> Previous\n> message\n> here."
+    body = reply + "\n" + quote
+    assert quotations.split_emails(body) == "ttmmm"
+    assert quotations.extract_from_plain(body) == reply
+    assert quotations.extract_quotation_plain(body) == quote
+
+
 def body_iterator(msg: Message) -> Iterator[str]:
     for subpart in msg.walk():
         payload = subpart.get_payload(decode=True)

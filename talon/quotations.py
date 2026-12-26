@@ -207,6 +207,7 @@ SPLITTER_PATTERNS = [
     ]
 
 RE_LINK = re.compile(r'<(http://[^>]*)>')
+RE_WRAPPED_LINK = re.compile(r'<(https?://[^<>]*[\r\n][ \t]*)>')
 RE_NORMALIZED_LINK = re.compile(r'@@(http://[^>@]*)@@')
 
 RE_PARENTHESIS_LINK = re.compile(r"\(https?://")
@@ -402,7 +403,8 @@ def preprocess(msg_body: str, delimiter: str,
     return msg_body
 
 
-def _replace_link_brackets(msg_body: str) -> str:
+def _replace_link_brackets(msg_body: str,
+                           pattern: re.Pattern[str] = RE_LINK) -> str:
     """
     Normalize links i.e. replace '<', '>' wrapping the link with some symbols
     so that '>' closing the link couldn't be mistakenly taken for quotation
@@ -417,8 +419,7 @@ def _replace_link_brackets(msg_body: str) -> str:
         else:
             return "@@%s@@" % link.group(1)
 
-    msg_body = re.sub(RE_LINK, link_wrapper, msg_body)
-    return msg_body
+    return re.sub(pattern, link_wrapper, msg_body)
 
 
 def _wrap_splitter_with_newline(msg_body: str, delimiter: str,
@@ -455,17 +456,24 @@ def _split_plain(msg_body: str) -> tuple[str, str]:
     ``quotation`` is empty when no lines were removed.
     """
     delimiter = get_delimiter(msg_body)
-    msg_body = preprocess(msg_body, delimiter)
+    msg_body = _wrap_splitter_with_newline(msg_body, delimiter)
     # don't process too long messages
     lines = msg_body.splitlines()[:MAX_LINES_COUNT]
-    markers = mark_message_lines(lines)
+
+    # Protect wrapped links only while marking lines. Both the reply and the
+    # quotation must keep the original text, where @ and @@ may be literal.
+    marker_body = _replace_link_brackets(msg_body, RE_WRAPPED_LINK)
+    marker_lines = lines
+    if marker_body != msg_body:
+        marker_lines = marker_body.splitlines()[:MAX_LINES_COUNT]
+    markers = mark_message_lines(marker_lines)
     return_flags: list[int] = [False, -1, -1]
     reply_lines = process_marked_lines(lines, markers, return_flags)
     deleted, first, last = return_flags
 
-    reply = postprocess(delimiter.join(reply_lines))
+    reply = delimiter.join(reply_lines).strip()
     if deleted and first >= 0:
-        quotation = postprocess(delimiter.join(lines[first:last]))
+        quotation = delimiter.join(lines[first:last]).strip()
     else:
         quotation = ''
     return reply, quotation
@@ -729,7 +737,7 @@ def split_emails(msg: str) -> str:
 
     Return the corrected markers
     """
-    msg_body = _replace_link_brackets(msg)
+    msg_body = _replace_link_brackets(msg, RE_WRAPPED_LINK)
 
     # don't process too long messages
     lines = msg_body.splitlines()[:MAX_LINES_COUNT]
