@@ -2,6 +2,7 @@
 
 from __future__ import absolute_import
 
+from html import unescape
 from typing import Any
 
 # noinspection PyUnresolvedReferences
@@ -40,6 +41,16 @@ def test_reply_prose_is_not_an_html_quotation() -> None:
             "<p>Can you follow up?</p>")
     assert quotations.extract_from_html(body) == body
     assert quotations.extract_quotation_html(body) == ""
+
+
+def test_html_sender_after_skrev() -> None:
+    reply = "<p>På mandag, skrev jeg følgende:</p>"
+    quote = ("<div>På mandag, 1. des. 2026 kl. 10:00, skrev "
+             "Jane &lt;j@a.org&gt;:</div><p>Any updates?</p>")
+    body = reply + quote
+    assert unescape(quotations.extract_from_html(body)) == (
+        "<html><head></head><body>" + reply + "</body></html>")
+    assert unescape(quotations.extract_quotation_html(body)) == unescape(quote)
 
 
 def test_quotation_splitter_outside_blockquote() -> None:

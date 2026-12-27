@@ -179,6 +179,9 @@ def test_reply_prose_is_not_a_wrote_or_sent_header() -> None:
         "On Monday, I gave my consent",
         "On Monday, I placed the order.\nI sent you the receipt.",
         "Le lundi, le client a écrit au service après-vente.",
+        "Den artikel, som du skrev, er god.",
+        "På mandag, skrev jeg følgende:",
+        "På mandag, skrev jeg følgende:\n<j@a.org>:",
     ):
         body = line + "\nCan you follow up?"
         assert quotations.extract_from_plain(body) == body
@@ -190,6 +193,21 @@ def test_preserve_prose_before_a_real_reply_header() -> None:
     quote = "On Tuesday, Sam <sam@example.com> wrote:\r\n> Any updates?"
     for gap in ("\r\n", "\r\n\r\n"):
         body = reply + gap + quote
+        assert quotations.extract_from_plain(body) == reply
+        assert quotations.extract_quotation_plain(body) == quote
+
+
+def test_swedish_and_norwegian_sender_after_skrev() -> None:
+    reply = "Den artikel, som du skrev, er god."
+    for header in (
+        "Den mån 1 dec. 2026 kl 10:00, skrev Jane <j@a.org>:",
+        "På mandag, 1. des. 2026 kl. 10:00, skrev Jane <j@a.org>:",
+        "Den mån 1 dec. 2026 kl 10:00,\nskrev Jane <j@a.org>:",
+        "Den mån 1 dec. 2026 kl 10:00, skrev Jane\n<j@a.org>:",
+        "På mandag, 1. des. 2026 kl. 10:00, skrev Jane (j@a.org):",
+    ):
+        quote = header + "\n> Any updates?"
+        body = reply + "\n" + quote
         assert quotations.extract_from_plain(body) == reply
         assert quotations.extract_quotation_plain(body) == quote
 
