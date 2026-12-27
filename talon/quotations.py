@@ -34,7 +34,11 @@ log = logging.getLogger(__name__)
 RE_FWD = re.compile(r"^[-]+[ ]*Forwarded message[ ]*[-]+\s*$", re.I | re.M)
 
 RE_ON_DATE_SMB_WROTE = re.compile(
-    r'(-*[>]?[ ]?({0})[ ].*({1})(.*\n){{0,2}}.*({2}):?-*)'.format(
+    r'(-*[>]?[ ]?({0})[ ].*({1})'
+    # A wrapped header cannot continue across a blank line or a new header.
+    r'(.*\n(?![ \t\r]*\n|[- >]*(?:{0})[ ].*(?:{1}))){{0,2}}'
+    # The verb must end the header, not occur inside a sentence.
+    r'.*\b({2})(?:[^\S\r\n]*[:：]-*|-*[^\S\r\n]*(?=\r?\n|$)))'.format(
         # Beginning of the line
         r'|'.join((
             # English
@@ -101,6 +105,14 @@ RE_ON_DATE_WROTE_SMB = re.compile(
         ))
     )
     )
+
+# Swedish and Norwegian may put the sender after "skrev". Require an
+# address here so a sentence introducing a list isn't a reply header.
+RE_ON_DATE_SKREV_SMB = re.compile(
+    r'-*>? ?(?:Den|På) .*,[ \t]*(?:\r?\n[ \t]*)?'
+    r'skrev[ \t]+[^:\r\n]*(?:\r?\n[ \t]*)?'
+    r'(?:<[^<>\s]+@[^<>\s]+>|\([^()\s]+@[^()\s]+\)):'
+)
 
 RE_QUOTATION = re.compile(
     r"""
@@ -189,6 +201,7 @@ SPLITTER_PATTERNS = [
     RE_ORIGINAL_MESSAGE,
     RE_ON_DATE_SMB_WROTE,
     RE_ON_DATE_WROTE_SMB,
+    RE_ON_DATE_SKREV_SMB,
     RE_FROM_COLON_OR_DATE_COLON,
     # 02.04.2012 14:20 пользователь "bob@example.com" <
     # bob@xxx.mailgun.org> написал:
